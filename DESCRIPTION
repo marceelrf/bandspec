@@ -1,21 +1,43 @@
 Package: bandspec
 Type: Package
-Title: Spectral band analysis
+Title: Band Deconvolution of Spectra in the 'tidyspec' Format
 Version: 0.1.0
-Authors@R: person("Marcel", "Ferreira", , "marcel.ferreira@unesp.br",
-                  role = c("aut", "cre"),
-                  comment = c(ORCID = "0000-0002-3445-0945"))
-Maintainer: Marcel Ferreira <marcel.ferreira@unesp.br>
-Description: More about what it does (maybe more than one line)
-    Use four spaces when indenting paragraphs within the Description.
+Authors@R: c(
+    person("Marcel", "Ferreira", email = "marcel.ferreira@unesp.br",
+           role = c("aut", "cre"), comment = c(ORCID = "0000-0002-3445-0945"))
+  )
+Description: Fits sums of Gaussian, Lorentzian and Voigt bands to spectra
+    (infrared, Raman and others) pre-processed with 'tidyspec'. Bands are
+    defined in a tidy parameter table, previewed over the spectrum and fitted
+    by bounded Levenberg-Marquardt least squares (Elzhov et al. 2023,
+    <https://CRAN.R-project.org/package=minpack.lm>), with fixed and shared
+    parameters. Results are returned as tidy tables (positions, widths,
+    heights, areas, full width at half maximum and area percentages), with
+    'broom'-style tidy(), glance() and augment() methods, plots of the
+    components and residuals, batch fitting of many spectra and starting
+    values from the second derivative. The Voigt profile uses the Faddeeva
+    function approximation of Weideman (1994) <doi:10.1137/0731077>.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
-URL: https://github.com/marceelrf/bandspec
-BugReports: https://github.com/marceelrf/bandspec/issues
-Depends: R (>= 4.0.0)
+Depends: R (>= 4.1.0)
 Imports:
-  - nls,
-  - RcppFaddeeva
-Remotes:
-  marceelrf/RcppFaddeeva
+    dplyr,
+    generics,
+    ggplot2 (>= 3.4.0),
+    minpack.lm,
+    rlang (>= 1.0.0),
+    stats,
+    tibble,
+    tidyselect,
+    utils,
+    viridisLite
+Suggests:
+    knitr,
+    rmarkdown,
+    shiny,
+    testthat (>= 3.0.0),
+    tidyspec
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

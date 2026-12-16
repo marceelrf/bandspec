@@ -1,0 +1,143 @@
+---
+title: "Band deconvolution with bandspec"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Band deconvolution with bandspec}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+bandspec fits sums of Gaussian, Lorentzian and Voigt bands to spectra. It does
+no pre-processing: spectra are prepared with
+[tidyspec](https://marceelrf.github.io/tidyspec) and passed in the tidyspec
+layout, one wavenumber column plus one column per spectrum.
+
+```{r setup}
+library(bandspec)
+```
+
+## 1. Pre-process with tidyspec
+
+A typical start, for the phosphate region of the `CoHAspec` data in tidyspec:
+
+```{r, eval = FALSE}
+library(tidyspec)
+set_spec_wn("Wavenumber")
+
+region <- CoHAspec |>
+  spec_smooth_sga() |>
+  spec_blc_rollingBall(Wn_min = 1030, Wn_max = 1285, ws = 10, wm = 50) |>
+  spec_norm_01()
+```
+
+Once `set_spec_wn()` has been called, bandspec uses the same wavenumber column,
+so `wn_col` can be left out. To keep this vignette self-contained, we simulate a
+spectrum in the same layout with `band_simulate()` and pass `wn_col` explicitly.
+
+```{r}
+truth <- band_params(
+  band_voigtian("v1", x0 = 1070, sigma = 9, gamma = 4, amp = 25),
+  band_voigtian("v2", x0 = 1130, sigma = 9, gamma = 4, amp = 22),
+  band_voigtian("v3", x0 = 1170, sigma = 9, gamma = 4, amp = 4),
+  band_gaussian("g4", x0 = 1230, sigma = 12, amp = 3)
+)
+region <- band_simulate(truth, x = seq(1030, 1285, by = 2), noise = 0.005,
+                        prefix = "CoHA100", seed = 42)
+region
+```
+
+## 2. Define starting bands
+
+Each band is created with `band_voigtian()`, `band_gaussian()` or
+`band_lorentzian()` and combined with `band_params()`. Profiles are
+area-normalised, so `amp` is the band **area**. `sigma` is the Gaussian
+standard deviation and `gamma` the Lorentzian half width at half maximum.
+
+```{r}
+start <- band_params(
+  band_voigtian("v1", x0 = 1065, sigma = 10, gamma = 3, amp = 20),
+  band_voigtian("v2", x0 = 1125, sigma = 10, gamma = 3, amp = 20),
+  band_voigtian("v3", x0 = 1175, sigma = 10, gamma = 3, amp = 5,
+                lower = c(x0 = 1160), upper = c(x0 = 1185)),
+  band_gaussian("g4", x0 = 1234, sigma = 12, amp = 2)
+)
+start
+```
+
+Bounds go in `lower`/`upper` and parameters kept constant in `fixed`.
+
+### Help from the second derivative
+
+`band_guess()` suggests centres from the minima of the smoothed second
+derivative, which also shows shoulders:
+
+```{r}
+band_guess(region, wn_col = "Wavenumber", plot = TRUE)
+guess <- band_guess(region, wn_col = "Wavenumber")
+guess
+```
+
+For a hands-on start, `band_app(region)` opens a Shiny app where bands are
+placed over the spectrum and returned as `band_params` when you press Done.
+
+## 3. Preview
+
+```{r}
+band_preview(region, start, wn_col = "Wavenumber")
+```
+
+## 4. Fit
+
+```{r}
+fit <- band_fit(region, start, wn_col = "Wavenumber")
+fit
+autoplot(fit)
+```
+
+## 5. Results
+
+`band_summary()` gives one row per band with position, widths, height, FWHM,
+area and area percentage:
+
+```{r}
+band_summary(fit)
+```
+
+`tidy()`, `glance()` and `augment()` follow the broom conventions:
+
+```{r}
+tidy(fit, conf.int = TRUE)
+glance(fit)
+augment(fit)
+```
+
+## Shared and fixed parameters
+
+`share` ties a parameter across bands, here one `sigma` and one `gamma` for all
+Voigt bands:
+
+```{r}
+fit_shared <- band_fit(region, start, wn_col = "Wavenumber",
+                       share = list(sigma = c("v1", "v2", "v3"), gamma = TRUE))
+tidy(fit_shared)[tidy(fit_shared)$term %in% c("sigma", "gamma"), ]
+dplyr::bind_rows(free = glance(fit), shared = glance(fit_shared), .id = "model")[
+  c("model", "n_par", "rmse", "aic", "bic")]
+```
+
+## Many spectra
+
+`band_fit_batch()` fits the same model to several spectra. With
+`warm_start = TRUE` each fit starts from the previous result, useful for series.
+
+```{r}
+series <- band_simulate(truth, x = seq(1030, 1285, by = 2), noise = 0.01, n = 4,
+                        prefix = "sample", seed = 1)
+fits <- band_fit_batch(series, start, wn_col = "Wavenumber")
+fits
+band_summary(fits)
+autoplot(fits)
+```
