@@ -26,7 +26,7 @@ test_that("missing wn_col gives a helpful error without a tidyspec default", {
 
 test_that("the tidyspec default column is used", {
   skip_if_not_installed("tidyspec")
-  tidyspec::set_spec_wn("Wavenumber", quiet = TRUE)
+  tidyspec::set_spec_wn("Wavenumber")
   fit <- band_fit(sim_spec(), start_params())
   expect_equal(fit$wn_col, "Wavenumber")
 })

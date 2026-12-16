@@ -33,5 +33,10 @@ the default defined with \code{tidyspec::set_spec_wn()} is used.
 \author{
 \strong{Maintainer}: Marcel Ferreira \email{marcel.ferreira@unesp.br} (\href{https://orcid.org/0000-0002-3445-0945}{ORCID})
 
+Authors:
+\itemize{
+  \item Marcel Ferreira \email{marcel.ferreira@unesp.br} (\href{https://orcid.org/0000-0002-3445-0945}{ORCID})
+}
+
 }
 \keyword{internal}

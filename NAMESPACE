@@ -49,15 +49,19 @@ export(profile_gauss)
 export(profile_lorentz)
 export(profile_voigt)
 export(tidy)
-importFrom(generics,augment)
-importFrom(generics,glance)
-importFrom(generics,tidy)
+importFrom(generics,
+  augment,
+  glance,
+  tidy
+)
 importFrom(ggplot2,autoplot)
 importFrom(rlang,":=")
-importFrom(stats,coef)
-importFrom(stats,fitted)
-importFrom(stats,logLik)
-importFrom(stats,nobs)
-importFrom(stats,predict)
-importFrom(stats,residuals)
-importFrom(stats,vcov)
+importFrom(stats,
+  coef,
+  fitted,
+  logLik,
+  nobs,
+  predict,
+  residuals,
+  vcov
+)
